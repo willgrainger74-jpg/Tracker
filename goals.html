@@ -49,6 +49,19 @@ html.light input::placeholder,html.light textarea::placeholder{color:var(--faint
         .sc-dot.bad{background:var(--red);box-shadow:0 0 6px rgba(220,38,38,.6)}
         .stat-num.sc-good{color:#22c55e}
         .stat-num.sc-warn{color:#f59e0b}
+        .scp{border:1px solid var(--wire);background:var(--s1);margin-bottom:8px;border-radius:14px;overflow:hidden}
+        .scp-row{display:grid;grid-template-columns:minmax(96px,1.1fr) 1fr 1fr;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--wire)}
+        .scp-row:first-child{border-top:none}
+        .scp-head{background:var(--s2);align-items:end;padding:12px 16px}
+        .scp-row>div:nth-child(n+2){text-align:right}
+        .scp-h{font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
+        .scp-head>div:nth-child(2) .scp-h{color:var(--red)}
+        .scp-l{font-family:'Oswald',sans-serif;font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+        .scp-v{font-family:'Bebas Neue',sans-serif;font-size:32px;line-height:1;letter-spacing:1px;color:var(--text)}
+        .scp-v.scp-g{color:#22c55e}.scp-v.sc-good{color:#22c55e}.scp-v.sc-warn{color:#f59e0b}.scp-v.sc-bad{color:var(--red)}
+        .scp-sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+        .scp-v a{color:inherit;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:4px}
+        @media(max-width:520px){.scp-row{padding:9px 12px;gap:6px;grid-template-columns:minmax(84px,1fr) 1fr 1fr}.scp-v{font-size:27px}.scp-l{font-size:11px;letter-spacing:.1em}}
         .stat-num.sc-bad{color:var(--red)}
         .coach-line{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--wire);font-size:14px;line-height:1.55}
         .coach-line:last-child{border-bottom:none}
@@ -146,7 +159,20 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
             <div class="stat-block"><div class="stat-lbl">Monthly Goal</div><input id="monthlyGoalInput" type="number" placeholder="Set monthly goal ($)" style="margin:8px 0"/><div id="monthlyProgress"></div><div style="margin-top:10px;padding:10px 12px;background:var(--s3);border:1px solid var(--wire)"><div class="stat-lbl">Forecast</div><div class="stat-num-md" id="monthlyForecast">$0</div><div class="stat-meta" id="monthlyForecastNote">Based on pace</div></div></div>
         </div>
         <div class="card-inner" style="margin-bottom:16px"><div class="stat-lbl">Yearly Goal — <span id="yearDisplay"></span></div><input id="yearlyGoalInput" type="number" placeholder="Set yearly goal ($)" style="margin:8px 0"/><div id="yearlyProgress"></div></div>
-        <div class="sec-label">Scorecard — This Month</div>
+        <div class="sec-label">Scorecard — This Week &amp; This Month</div>
+        <div class="scp" id="scPeriods">
+            <div class="scp-row scp-head"><div></div><div><div class="scp-h">This Week</div><div class="scp-sub" id="scpWkRange"></div></div><div><div class="scp-h" id="scpMoTitle">This Month</div><div class="scp-sub" id="scpMoRange"></div></div></div>
+            <div class="scp-row"><div class="scp-l">Calls Ran</div><div class="scp-v" id="scpWkCalls">&mdash;</div><div class="scp-v" id="scpMoCalls">&mdash;</div></div>
+            <div class="scp-row"><div class="scp-l">Sold</div><div class="scp-v scp-g" id="scpWkSold">&mdash;</div><div class="scp-v scp-g" id="scpMoSold">&mdash;</div></div>
+            <div class="scp-row"><div class="scp-l">Unsold</div><div><div class="scp-v" id="scpWkUnsold">&mdash;</div><div class="scp-sub" id="scpWkUnsoldD"></div></div><div><div class="scp-v" id="scpMoUnsold">&mdash;</div><div class="scp-sub" id="scpMoUnsoldD"></div></div></div>
+            <div class="scp-row"><div class="scp-l">Close Rate</div><div><div class="scp-v" id="scpWkClose">&mdash;</div><div class="scp-sub" id="scpWkCloseD"></div></div><div><div class="scp-v" id="scpMoClose">&mdash;</div><div class="scp-sub" id="scpMoCloseD"></div></div></div>
+            <div class="scp-row"><div class="scp-l">Revenue Sold</div><div class="scp-v" id="scpWkRev">&mdash;</div><div class="scp-v" id="scpMoRev">&mdash;</div></div>
+            <div class="scp-row"><div class="scp-l">Avg Sale</div><div class="scp-v" id="scpWkAvg">&mdash;</div><div class="scp-v" id="scpMoAvg">&mdash;</div></div>
+            <div class="scp-row"><div class="scp-l">Estimates Out</div><div><div class="scp-v" id="scpWkEst">&mdash;</div><div class="scp-sub" id="scpWkEstD"></div></div><div><div class="scp-v" id="scpMoEst">&mdash;</div><div class="scp-sub" id="scpMoEstD"></div></div></div>
+            <div class="scp-row"><div class="scp-l">Unsold, No Follow-Up Set</div><div class="scp-v" id="scpWkNoFu">&mdash;</div><div class="scp-v" id="scpMoNoFu">&mdash;</div></div>
+        </div>
+        <div class="stat-meta" id="scpLastWeek" style="margin-bottom:20px"></div>
+        <div class="sec-label">Targets — This Month</div>
         <div class="g3 stat-mosaic" style="margin-bottom:6px">
             <div class="stat-block"><div class="stat-lbl"><span class="sc-dot" id="scDotClose"></span>Close %</div><div id="scClose" class="stat-num">—</div><div id="scCloseD" class="stat-meta">Target 60%</div></div>
             <div class="stat-block"><div class="stat-lbl"><span class="sc-dot" id="scDotReview"></span>Reviews</div><div id="scReview" class="stat-num">—</div><div id="scReviewD" class="stat-meta">Target 70%</div></div>
@@ -781,7 +807,61 @@ loadGoals();
         el.innerHTML = out.length ? out.join('') : line('\u{1F4C8}', 'Keep logging calls \u2014 your personal patterns unlock as the data builds (about 2\u20133 weeks of normal volume).');
     }
 
+    /* ── Week + Month totals table at the top of the Scorecard ── */
+    function tally(dates){
+        const t = { calls:0, sold:0, rev:0, est:0, estVal:0, canc:0, open:0, noFu:0 };
+        dates.forEach(d => getCalls(selected, d).forEach(c => {
+            t.calls++;
+            if (c.jobSold){ t.sold++; t.rev += parseFloat(c.amountSold)||0; return; }
+            if (c.jobCancelled) t.canc++;
+            else if (c.leftEstimate){ t.est++; t.estVal += parseFloat(c.estimateAmount)||0; }
+            else t.open++;
+            if (!c.jobCancelled && !c.followUpDate && !c.followUpDone) t.noFu++;
+        }));
+        t.unsold = t.calls - t.sold;
+        return t;
+    }
+    const money = n => '$' + Math.round(n).toLocaleString();
+    const md = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+    function fillPeriod(k, t){
+        const set = (id, v) => { const el = document.getElementById('scp'+k+id); if (el) el.textContent = v; };
+        set('Calls', t.calls); set('Sold', t.sold); set('Unsold', t.unsold);
+        const bits = [];
+        if (t.est)  bits.push(t.est + ' est');
+        if (t.canc) bits.push(t.canc + ' cancelled');
+        if (t.open) bits.push(t.open + ' open');
+        set('UnsoldD', bits.join(' \u00b7 '));
+        const cr = pct(t.sold, t.calls), cEl = document.getElementById('scp'+k+'Close');
+        if (cEl){
+            cEl.className = 'scp-v' + (cr === null ? '' : cr >= TGT.close ? ' sc-good' : cr >= TGT.close*0.8 ? ' sc-warn' : ' sc-bad');
+            cEl.textContent = cr === null ? '\u2014' : cr + '%';
+        }
+        set('CloseD', t.calls ? t.sold + ' of ' + t.calls + ' sold' : 'No calls yet');
+        set('Rev', money(t.rev));
+        set('Avg', t.sold ? money(t.rev / t.sold) : '\u2014');
+        set('Est', t.est); set('EstD', t.estVal ? money(t.estVal) + ' on the table' : '');
+        const fu = document.getElementById('scp'+k+'NoFu');
+        if (fu) fu.innerHTML = t.noFu ? '<a href="followup.html">' + t.noFu + '</a>' : '0';
+    }
+    function renderPeriods(){
+        if (!document.getElementById('scPeriods')) return;
+        const today = new Date();
+        const viewingNow = currentDate.getMonth() === today.getMonth() && currentDate.getFullYear() === today.getFullYear();
+        const wk = getWeek(today);
+        const lastRef = new Date(today); lastRef.setDate(today.getDate() - 7);
+        fillPeriod('Wk', tally(wk));
+        fillPeriod('Mo', tally(getMDates(currentDate)));
+        document.getElementById('scpWkRange').textContent = md(wk[0]) + ' \u2013 ' + md(wk[6]);
+        document.getElementById('scpMoTitle').textContent = viewingNow ? 'This Month' : currentDate.toLocaleDateString('en-US', { month:'long' });
+        document.getElementById('scpMoRange').textContent = viewingNow ? md(new Date(today.getFullYear(), today.getMonth(), 1)) + ' \u2013 ' + md(today) : String(currentDate.getFullYear());
+        const lw = tally(getWeek(lastRef)), lcr = pct(lw.sold, lw.calls);
+        document.getElementById('scpLastWeek').textContent = lw.calls
+            ? 'Last week: ' + lw.calls + ' calls \u00b7 ' + lw.sold + ' sold \u00b7 ' + lw.unsold + ' unsold \u00b7 ' + lcr + '% close \u00b7 ' + money(lw.rev)
+            : 'Last week: no calls logged';
+    }
+
     window.renderCoach = function(){
+        try { renderPeriods(); } catch(e){ /* best-effort */ }
         try {
             const ms = scan(selected, getMDates(currentDate));
             renderScorecard(ms);
