@@ -680,7 +680,7 @@ const DISPATCH = ['You are done at the job','Whether it sold or did not sell','I
      newHireContacts/<id>            {name, role, phone, at}   per location (redirected by location-filter.js)
    Two unlock levels on the last tab: the manager PIN (everything) and an
    optional trainer PIN (sign-offs, week tests, check-ins, the table). */
-firebase.initializeApp({apiKey:"AIzaSyD9POKxbl9hSt2FNtzdv3RPVnAb0wWsNbU",authDomain:"action-sales-tracker.firebaseapp.com",databaseURL:"https://action-sales-tracker-default-rtdb.firebaseio.com",projectId:"action-sales-tracker",storageBucket:"action-sales-tracker.firebasestorage.app",messagingSenderId:"686455834332",appId:"1:686455834332:web:84e9b843f912522bbdd619"});
+firebase.initializeApp({apiKey:"AIzaSyDUMvkRqpHsXoxb67ckSUGABLeE2Vlaj4I",authDomain:"action-repo.firebaseapp.com",databaseURL:"https://action-repo-default-rtdb.firebaseio.com",projectId:"action-repo",storageBucket:"action-repo.firebasestorage.app",messagingSenderId:"156300739332",appId:"1:156300739332:web:cc92a074e3eeb504cb4651"});
 const db=firebase.database(),me=localStorage.getItem('selectedPerson');
 if(!me)window.location.href='index.html';
 let viewing=me,people={},data={},allNH=null,tab=null,role=sessionStorage.getItem('nhRole')||'',logDate=null,openWeeks={},ref=null,cfg={},contacts={},acadVids={},draft={},editVid=null,editScript=null;
