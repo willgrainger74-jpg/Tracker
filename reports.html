@@ -184,7 +184,7 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
 firebase.initializeApp({apiKey:"AIzaSyDUMvkRqpHsXoxb67ckSUGABLeE2Vlaj4I",authDomain:"action-repo.firebaseapp.com",databaseURL:"https://action-repo-default-rtdb.firebaseio.com",projectId:"action-repo",storageBucket:"action-repo.firebasestorage.app",messagingSenderId:"156300739332",appId:"1:156300739332:web:cc92a074e3eeb504cb4651"});
 const db=firebase.database();let currentDate=new Date(),people=[],allPeople=[],logs={},mGoals={},tmGoal=0,tyGoal=0,currentMonthKey='',currentYearKey='';
 db.ref('salespeople').on('value',snap=>{const d=snap.val();allPeople=d?Object.keys(d).map(k=>({id:k,name:d[k].name,archived:!!d[k].archived})):[];people=allPeople.filter(p=>!p.archived);renderAll();});
-db.ref('callLogs').on('value',snap=>{logs=snap.val()||{};renderAll();});
+db.ref('callLogs').once('value',snap=>{logs=snap.val()||{};renderAll();});
 db.ref('monthlyGoals').on('value',snap=>{mGoals=snap.val()||{};renderAll();});
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const mk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;

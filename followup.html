@@ -117,7 +117,7 @@ const nice=k=>new Date(k+'T12:00:00').toLocaleDateString('en-US',{weekday:'short
 const OBJ={price:'Price too high',think:'Need to think',spouse:'Spouse approval',someone:'Have someone',quotes:'Multiple quotes',timing:'Not now',trust:'Trust/Reviews'};
 
 db.ref('salespeople').on('value',snap=>{const d=snap.val()||{};const p=d[selected];if(p)document.getElementById('personName').textContent='Follow-ups for: '+p.name;});
-db.ref('callLogs').on('value',snap=>{logs=snap.val()||{};if(typing())return;render();});
+db.ref('callLogs').once('value',snap=>{logs=snap.val()||{};if(typing())return;render();});
 /* don't rebuild the list out from under an open date picker */
 function typing(){const el=document.activeElement;return !!(el&&el.tagName==='INPUT'&&el.closest&&el.closest('#fuSections'));}
 document.addEventListener('blur',e=>{if(e.target&&e.target.closest&&e.target.closest('#fuSections'))setTimeout(()=>{if(!typing())render();},160);},true);

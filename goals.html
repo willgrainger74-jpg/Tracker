@@ -325,7 +325,7 @@ firebase.initializeApp({apiKey:"AIzaSyDUMvkRqpHsXoxb67ckSUGABLeE2Vlaj4I",authDom
 const db=firebase.database();const selected=localStorage.getItem('selectedPerson');let currentDate=new Date(),people=[],logs={},weeklyGoals={},monthlyGoals={},yearlyGoals={},tyGoal=0,currentWeekKey='',currentMonthKey='',currentYearKey='',commissionTiers={tier2:0,tier3:0};
 if(!selected)window.location.href='index.html';
 db.ref('salespeople').on('value',snap=>{const d=snap.val();people=d?Object.keys(d).filter(k=>!d[k].archived).map(k=>({id:k,name:d[k].name})):[];const p=people.find(p=>p.id===selected);if(p)document.getElementById('personName').textContent='Performance for: '+p.name.toUpperCase();renderAll();});
-db.ref('callLogs').on('value',snap=>{logs=snap.val()||{};renderAll();});
+db.ref('callLogs').once('value',snap=>{logs=snap.val()||{};renderAll();});
 db.ref('weeklyGoals').on('value',snap=>{weeklyGoals=snap.val()||{};renderAll();});
 db.ref('monthlyGoals').on('value',snap=>{monthlyGoals=snap.val()||{};renderAll();});
 db.ref('yearlyGoals').on('value',snap=>{yearlyGoals=snap.val()||{};renderAll();});
