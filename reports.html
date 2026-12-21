@@ -602,5 +602,67 @@ if ('serviceWorker' in navigator) {
 @media(max-width:560px){#teamSplit .ts-period{min-width:58px;font-size:17px}#teamSplit .ts-sums{font-size:10px;gap:5px}}
 </style>
 
+<script>
+/* ══════════════════════════════════════════════════════════════
+   LAST WEEK — TEAM  (self-contained layer)
+   A box showing the team's PREVIOUS Mon–Sun week: calls ran, sold,
+   close rate, revenue, avg sale, review rate, turnover rate,
+   membership %, estimates. Fixed to the last completed week (not
+   the month arrows). Reuses the page's calcTeam / allPeople /
+   getCalls. Mounts under Team Metrics, wraps renderAll. No page edits.
+   ══════════════════════════════════════════════════════════════ */
+(function(){
+  function lastWeekDates(){
+    var t=new Date(); var day=t.getDay();
+    var thisMon=new Date(t); thisMon.setDate(t.getDate()-day+(day===0?-6:1)); thisMon.setHours(0,0,0,0);
+    var mon=new Date(thisMon); mon.setDate(thisMon.getDate()-7);
+    var arr=[]; for(var i=0;i<7;i++){var d=new Date(mon); d.setDate(mon.getDate()+i); arr.push(d);} return arr;
+  }
+  var money=function(n){return '$'+Math.round(n).toLocaleString();};
+  var md=function(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});};
+  function mount(){
+    if(document.getElementById('lastWeekTeam')) return true;
+    var anchorNum=document.getElementById('closingRate'); if(!anchorNum) return false;
+    var card=anchorNum.closest('.card'); if(!card) return false;
+    var el=document.createElement('div'); el.className='card'; el.id='lastWeekTeam';
+    el.innerHTML=
+      '<div class="sec-label">Last Week — Team <span id="lwtRange" style="color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none"></span></div>'+
+      '<div class="g4 stat-mosaic">'+
+      '<div class="stat-block"><div class="stat-lbl">Calls Ran</div><div id="lwtCalls" class="stat-num">0</div><div class="stat-meta">Last week</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Sold</div><div id="lwtSold" class="stat-num">0</div><div id="lwtSoldMeta" class="stat-meta">0 unsold</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Close Rate</div><div id="lwtClose" class="stat-num">0%</div><div id="lwtCloseMeta" class="stat-meta">0 / 0</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Revenue</div><div id="lwtRev" class="stat-num">$0</div><div id="lwtRevMeta" class="stat-meta">0 sales</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Avg Sale</div><div id="lwtAvg" class="stat-num">$0</div><div class="stat-meta">Per sale</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Review Rate</div><div id="lwtReview" class="stat-num">0%</div><div id="lwtReviewMeta" class="stat-meta">0 reviews</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Turnover Rate</div><div id="lwtTurn" class="stat-num">0%</div><div id="lwtTurnMeta" class="stat-meta">0 / 0</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Membership %</div><div id="lwtMem" class="stat-num">0%</div><div id="lwtMemMeta" class="stat-meta">0 plans</div></div>'+
+      '<div class="stat-block"><div class="stat-lbl">Estimates</div><div id="lwtEst" class="stat-num">0</div><div id="lwtEstMeta" class="stat-meta">$0 potential</div></div>'+
+      '</div>';
+    card.parentNode.insertBefore(el, card.nextSibling); return true;
+  }
+  function update(){
+    if(!mount()) return;
+    if(typeof calcTeam!=='function') return;
+    var wk=lastWeekDates(); var s=calcTeam(wk);
+    var set=function(id,v){var e=document.getElementById(id); if(e)e.textContent=v;};
+    document.getElementById('lwtRange').textContent='· '+md(wk[0])+' – '+md(wk[6]);
+    set('lwtCalls', s.totalCalls);
+    set('lwtSold', s.callsSold); set('lwtSoldMeta', (s.totalCalls-s.callsSold)+' unsold');
+    var cr=s.totalCalls>0?((s.callsSold/s.totalCalls)*100).toFixed(1):0;
+    set('lwtClose', cr+'%'); set('lwtCloseMeta', s.callsSold+' / '+s.totalCalls);
+    set('lwtRev', money(s.amountSold)); set('lwtRevMeta', s.callsSold+' sales');
+    set('lwtAvg', s.callsSold>0?money(s.amountSold/s.callsSold):'$0');
+    var rr=s.totalCalls>0?((s.reviewsCompleted/s.totalCalls)*100).toFixed(1):0;
+    set('lwtReview', rr+'%'); set('lwtReviewMeta', s.reviewsCompleted+' reviews');
+    var tr=s.turnoversAttempted>0?((s.turnoversAccepted/s.turnoversAttempted)*100).toFixed(1):0;
+    set('lwtTurn', tr+'%'); set('lwtTurnMeta', s.turnoversAccepted+' / '+s.turnoversAttempted);
+    var mr=s.callsSold>0?((s.plansSold/s.callsSold)*100).toFixed(1):0;
+    set('lwtMem', mr+'%'); set('lwtMemMeta', s.plansSold+' plans');
+    set('lwtEst', s.estimatesLeft); set('lwtEstMeta', money(s.estimateValue)+' potential');
+  }
+  if(typeof window.renderAll==='function'){ var _r=window.renderAll; window.renderAll=function(){var x=_r.apply(this,arguments); try{update();}catch(e){} return x;}; }
+  var n=0,t=setInterval(function(){ try{update();}catch(e){} if(document.getElementById('lwtCalls')&&typeof calcTeam==='function'||++n>30) clearInterval(t); },400);
+})();
+</script>
 </body>
 </html>
