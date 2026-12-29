@@ -130,6 +130,33 @@ html.light input::placeholder,html.light textarea::placeholder{color:var(--faint
             .print-header { display:block !important; }
             .print-logo { display:flex !important; }
         }
+        /* ===== WEEK PRINT (in-page, no pop-up) ===== */
+        #weekPrintArea { display:none; }
+        @media print {
+            body.printing-week > *:not(#weekPrintArea) { display:none !important; }
+            body.printing-week { padding:8px !important; }
+            body.printing-week #weekPrintArea { display:block !important; }
+        }
+        #weekPrintArea { font-family:'Inter',sans-serif; background:#fff; color:#111; font-size:12px; }
+        #weekPrintArea * { box-sizing:border-box; }
+        #weekPrintArea .week-summary { background:#f5f5f5; border:2px solid #111; padding:12px 16px; margin-bottom:16px; }
+        #weekPrintArea .ws-title { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; margin-bottom:12px; }
+        #weekPrintArea .ws-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+        #weekPrintArea .ws-stat { background:#fff; border:1px solid #ddd; padding:10px 14px; }
+        #weekPrintArea .ws-lbl { font-family:'Oswald',sans-serif; font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:#666; margin-bottom:3px; }
+        #weekPrintArea .ws-val { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1px; color:#111; }
+        #weekPrintArea .day-block { margin-bottom:20px; }
+        #weekPrintArea .day-header { border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:10px; display:flex; align-items:flex-end; justify-content:space-between; }
+        #weekPrintArea .day-title { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; }
+        #weekPrintArea .day-meta { font-family:'Oswald',sans-serif; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#555; }
+        #weekPrintArea table { width:100%; border-collapse:collapse; }
+        #weekPrintArea th { font-family:'Oswald',sans-serif; font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; padding:6px 7px; background:#222 !important; color:#fff !important; text-align:left; white-space:nowrap; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+        #weekPrintArea td { padding:6px 7px; border-bottom:1px solid #e5e5e5; font-size:11px; vertical-align:middle; color:#111; background:#fff; }
+        #weekPrintArea tr.blank td { height:22px; }
+        #weekPrintArea tr.totals td { background:#f5f5f5; border-top:2px solid #111; border-bottom:none; font-family:'Oswald',sans-serif; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+        #weekPrintArea .green { color:#166534 !important; }
+        #weekPrintArea .red { color:#991b1b !important; }
+        #weekPrintArea .yn { text-align:center; font-weight:600; font-family:'Oswald',sans-serif; }
         .print-header { display:none; }
         .print-logo { display:none; }
     </style>
@@ -147,6 +174,7 @@ function applyTheme(t){localStorage.setItem('apTheme',t);if(t==='light'){documen
 function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyTheme(cur==='dark'?'light':'dark');}
 </script>
 
+<div id="weekPrintArea"></div>
 <div class="page">
 
     <!-- Screen Header -->
@@ -202,7 +230,7 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
                     <div class="turnin-meta" id="sheetMeta"></div>
                 </div>
                 <div class="actions-bar no-print">
-                    <button class="btn btn-print" onclick="window.print()"><i class="ti ti-printer" style="color:var(--red)"></i> Print Turn-In</button>
+                    <button class="btn btn-print" onclick="printDay()"><i class="ti ti-printer" style="color:var(--red)"></i> Print Turn-In</button>
                 </div>
             </div>
 
@@ -394,9 +422,10 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
     }
 
     // Track which days this week have sales (for print week button)
-    let weekSalesDays = [];
+    let weekSalesDays = [], calGen = 0;
 
     function renderCalendar() {
+        const gen = ++calGen;   // ignore answers from an older load of the week
         const week = getWeek(currentDate);
         document.getElementById('weekRange').textContent =
             `${week[0].toLocaleDateString('en-US',{month:'short',day:'numeric'})} — ${week[6].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`.toUpperCase();
@@ -407,6 +436,7 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
 
         week.forEach(d => {
             db.ref(`callLogs/${dataKey(d)}`).once('value', snap => {
+                if (gen !== calGen) return;
                 const calls = snap.val(), arr = calls ? Object.values(calls) : [];
                 const soldArr = arr.filter(c => c.jobSold);
                 const soldCount = soldArr.length;
@@ -440,24 +470,17 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
         });
     }
 
-    async function printFullWeek() {
-        const btn = document.getElementById('printWeekBtn');
-        btn.textContent = '⏳ Loading...';
-        btn.disabled = true;
-
-        // Re-fetch all days fresh to guarantee latest data
+    // Prints inside this page. The old version opened a new window AFTER waiting
+    // on Firebase; pop-up blockers (iPhone/iPad Safari, the installed app, Chrome
+    // with pop-ups blocked) refuse that, the code crashed, and the button sat on
+    // "Loading..." forever. No new window now, and the button always resets.
+    function printFullWeek() {
+      const btn = document.getElementById('printWeekBtn');
+      const btnHtml = btn.innerHTML;
+      try {
         const week = getWeek(currentDate);
         const weekLabel = `${week[0].toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${week[6].toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
-
-        const dayData = await Promise.all(week.map(d =>
-            new Promise(resolve => {
-                db.ref(`callLogs/${dataKey(d)}`).once('value', snap => {
-                    const calls = snap.val(), arr = calls ? Object.values(calls) : [];
-                    const sold = arr.filter(c => c.jobSold);
-                    resolve({ date: d, calls: sold });
-                });
-            })
-        ));
+        const dayData = weekSalesDays.slice().sort((x,y) => x.date - y.date);
 
         const daysWithSales = dayData.filter(d => d.calls.length > 0);
 
@@ -546,51 +569,33 @@ function toggleTheme(){var cur=localStorage.getItem('apTheme')||'dark';applyThem
                 </div>
             </div>`;
 
-        const win = window.open('', '_blank');
-        win.document.write(`<!DOCTYPE html>
-<html><head><title>Week Turn-In — ${weekLabel}</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'Inter',sans-serif; background:#fff; color:#111; padding:20px; font-size:12px; }
-  .week-summary { background:#f5f5f5; border:2px solid #111; padding:12px 16px; margin-bottom:16px; }
-  .ws-title { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; margin-bottom:12px; }
-  .ws-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-  .ws-stat { background:#fff; border:1px solid #ddd; padding:10px 14px; }
-  .ws-lbl { font-family:'Oswald',sans-serif; font-size:10px; letter-spacing:.15em; text-transform:uppercase; color:#666; margin-bottom:3px; }
-  .ws-val { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1px; }
-  .ws-val.green { color:#166534; }
-  .ws-val.red { color:#991b1b; }
-  .day-block { margin-bottom:20px; }
-  .day-header { border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:10px; display:flex; align-items:flex-end; justify-content:space-between; }
-  .day-title { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:2px; }
-  .day-meta { font-family:'Oswald',sans-serif; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#555; }
-  table { width:100%; border-collapse:collapse; margin-bottom:0; }
-  th { font-family:'Oswald',sans-serif; font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; padding:6px 7px; background:#222; color:#fff; text-align:left; white-space:nowrap; }
-  td { padding:6px 7px; border-bottom:1px solid #e5e5e5; font-size:11px; vertical-align:middle; }
-  tr.blank td { height:22px; border-bottom:1px solid #e5e5e5; }
-  tr.totals td { background:#f5f5f5; border-top:2px solid #111; border-bottom:none; font-family:'Oswald',sans-serif; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:6px 7px; }
-  .green { color:#166534; }
-  .red { color:#991b1b; }
-  .yn { text-align:center; font-weight:600; font-family:'Oswald',sans-serif; }
-  @media print {
-    body { padding:8px; }
-  }
-</style></head>
-<body>
+        document.getElementById('weekPrintArea').innerHTML = `
   <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:3px;margin-bottom:16px;">
     ACTION PLUMBING — WEEKLY TURN-IN
     <span style="font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;letter-spacing:.1em;margin-left:16px;color:#555;">${personName.toUpperCase()}</span>
   </div>
   ${weekSummary}
-  ${allDayHtml}
-</body></html>`);
-        win.document.close();
-        setTimeout(() => win.print(), 600);
-
-        btn.textContent = '🖨️ Print Full Week';
+  ${allDayHtml}`;
+        document.body.classList.add('printing-week');
+        window.print();
+      } catch (e) {
+        console.error('Print Full Week failed', e);
+        alert('Could not build the weekly turn-in. Refresh the page and try again.');
+      } finally {
+        btn.innerHTML = btnHtml;
         btn.disabled = false;
+      }
     }
+
+    // Single-day print: make sure the week sheet is not showing
+    function printDay() {
+        document.body.classList.remove('printing-week');
+        window.print();
+    }
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-week'));
+
+    // Coming back to the page (after logging calls) reloads the week so prints are current
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderCalendar(); });
 
     renderCalendar();
 
