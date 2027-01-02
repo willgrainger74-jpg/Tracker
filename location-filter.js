@@ -451,3 +451,70 @@
 
     window.AP_LOCATION = { id: LOC_ID, name: loc.name, brand: BRAND_KEY, filtered: FILTER_ON };
 })();
+
+/* ═══════════════════════════════════════════════════════════════
+   MOTION — CSS-only: staggered card entrance + soft pulse on live
+   dots. No number tweening (that risked leaving a wrong figure on
+   these multi-layer pages). Safe, app-wide, reduced-motion aware.
+   ═══════════════════════════════════════════════════════════════ */
+(function(){
+  try{
+    var st=document.createElement('style');
+    st.textContent=
+      '@keyframes apPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}'+
+      '.live-dot,[data-live]{animation:apPulse 1.8s ease-in-out infinite}'+
+      '@keyframes apIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}'+
+      '.ap-anim .page>.card,.ap-anim .page>.pg-header{animation:apIn .5s cubic-bezier(.2,.7,.3,1) both}'+
+      '.ap-anim .page>.card:nth-of-type(1){animation-delay:.03s}'+
+      '.ap-anim .page>.card:nth-of-type(2){animation-delay:.08s}'+
+      '.ap-anim .page>.card:nth-of-type(3){animation-delay:.13s}'+
+      '.ap-anim .page>.card:nth-of-type(4){animation-delay:.18s}'+
+      '.ap-anim .page>.card:nth-of-type(n+5){animation-delay:.22s}'+
+      '@media(prefers-reduced-motion:reduce){.live-dot,[data-live]{animation:none}.ap-anim .page>.card,.ap-anim .page>.pg-header{animation:none}}';
+    (document.head||document.documentElement).appendChild(st);
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduce){ var add=function(){document.body&&document.body.classList.add('ap-anim');};
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add); else add(); }
+  }catch(e){}
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   LOADING VEIL — brief branded shimmer over the page until the
+   first real data paints (a stat number or a chart), then fades.
+   Hard 2.4s safety timeout so it can never block the app.
+   ═══════════════════════════════════════════════════════════════ */
+(function(){
+  try{
+    var path=location.pathname;
+    var ALLOW=['index.html','goals.html','reports.html','trends.html','competition.html','followup.html','money.html'];
+    var ok=false; for(var ai=0;ai<ALLOW.length;ai++){ if(path.indexOf(ALLOW[ai])!==-1){ok=true;break;} }
+    if(path==='/'||path.slice(-1)==='/')ok=true; // bare dir -> index
+    if(!ok)return;
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var st=document.createElement('style');
+    st.textContent=
+      '#apVeil{position:fixed;inset:0;z-index:5000;background:var(--bg,#080808);display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}'+
+      '#apVeil.hide{opacity:0;pointer-events:none}'+
+      '#apVeil .sk{width:min(260px,64vw);display:flex;flex-direction:column;gap:12px}'+
+      '#apVeil .skbar{height:14px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(220,38,38,.18) 37%,rgba(255,255,255,.05) 63%);background-size:400% 100%;animation:apSh 1.3s ease-in-out infinite}'+
+      '#apVeil .skbar.lg{height:30px}#apVeil .skbar.sm{width:55%}'+
+      '@keyframes apSh{0%{background-position:100% 0}100%{background-position:-100% 0}}'+
+      '@media(prefers-reduced-motion:reduce){#apVeil .skbar{animation:none}}';
+    (document.head||document.documentElement).appendChild(st);
+    var v=document.createElement('div'); v.id='apVeil';
+    v.innerHTML='<div class="sk"><div class="skbar lg"></div><div class="skbar"></div><div class="skbar sm"></div><div class="skbar"></div></div>';
+    (document.body||document.documentElement).appendChild(v);
+    var done=false;
+    function hide(){ if(done)return; done=true; v.classList.add('hide'); setTimeout(function(){ if(v&&v.parentNode)v.parentNode.removeChild(v); },500); if(mo)mo.disconnect(); }
+    function hasData(){
+      var svg=document.querySelector('.chart svg, #revChart svg'); if(svg)return true;
+      var nums=document.querySelectorAll('.stat-num'); for(var i=0;i<nums.length;i++){var t=nums[i].textContent.trim(); if(t&&t!=='0'&&t!=='$0'&&t!=='0%'&&t!=='—'&&t!=='-')return true;}
+      return false;
+    }
+    var mo=new MutationObserver(function(){ if(hasData())hide(); });
+    function start(){ if(!v.parentNode)(document.body||document.documentElement).appendChild(v); try{mo.observe(document.body,{childList:true,subtree:true,characterData:true});}catch(e){} if(hasData())hide(); }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start); else start();
+    setTimeout(hide,2400);               // safety: never block
+    window.addEventListener('load',function(){ setTimeout(function(){ if(!done)hide(); },1200); });
+  }catch(e){ try{var el=document.getElementById('apVeil'); if(el)el.remove();}catch(e2){} }
+})();

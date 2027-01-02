@@ -927,7 +927,7 @@ body{padding-bottom:0!important}
 (function(){
  var p=(location.pathname.split('/').pop()||'index.html');
  document.querySelectorAll('.abn-tab[data-p]').forEach(function(t){if(t.getAttribute('data-p')===p)t.classList.add('on');});
- var more=['followup.html','newhire.html','reports.html','money.html','competition.html','doors.html','gym.html','training.html','manager.html','action_workbook.html','team_workbook.html'];
+ var more=['followup.html','newhire.html','reports.html','trends.html','money.html','competition.html','doors.html','gym.html','training.html','manager.html','action_workbook.html','team_workbook.html'];
  if(more.indexOf(p)>-1)document.getElementById('abn-more').classList.add('on');
  var sheet=document.getElementById('abn-sheet'),scrim=document.getElementById('abn-scrim');
  document.getElementById('abn-more').onclick=function(){sheet.classList.toggle('open');scrim.classList.toggle('open');};
@@ -1689,6 +1689,103 @@ if ('serviceWorker' in navigator) {
   }
   if(typeof window.renderAll==='function'){var _r=window.renderAll; window.renderAll=function(){var x=_r.apply(this,arguments); try{update();}catch(e){} return x;};}
   var n=0,t=setInterval(function(){try{update();}catch(e){} if(document.querySelector('.spark-wrap')||++n>40)clearInterval(t);},400);
+})();
+</script>
+<script>
+/* ═══ PACE-TO-GOAL GAUGE + WEEKLY RECAP CARD — My Report ═══
+   Self-contained: reuses calc / selected / currentDate / monthlyGoals
+   / getMDates / mk / getWeek / people. Mounts under the goal card. */
+(function(){
+  function polar(cx,cy,r,deg){var a=deg*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+  function arc(cx,cy,r,f0,f1){var s=polar(cx,cy,r,180+f0*180),e=polar(cx,cy,r,180+f1*180);var la=(f1-f0)>0.5?1:0;return 'M'+s[0].toFixed(1)+' '+s[1].toFixed(1)+' A'+r+' '+r+' 0 '+la+' 1 '+e[0].toFixed(1)+' '+e[1].toFixed(1);}
+  var money=function(n){return '$'+Math.round(n).toLocaleString();};
+  function lastWk(){var t=new Date(),day=t.getDay();var m=new Date(t);m.setDate(t.getDate()-day+(day===0?-6:1)-7);m.setHours(0,0,0,0);var a=[];for(var i=0;i<7;i++){var d=new Date(m);d.setDate(m.getDate()+i);a.push(d);}return a;}
+  var mdS=function(d){return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});};
+
+  function mount(){
+    if(document.getElementById('paceCard'))return true;
+    var fc=document.getElementById('monthlyForecast'); if(!fc)return false;
+    var card=fc.closest('.card'); if(!card)return false;
+    var el=document.createElement('div'); el.className='card'; el.id='paceCard';
+    el.innerHTML=
+      '<div class="sec-label">Pace to Goal <button id="recapBtn" class="btn btn-red" style="margin-left:auto;padding:7px 14px">📸 Weekly Recap</button></div>'+
+      '<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:center">'+
+        '<div id="paceGauge" style="flex:none"></div>'+
+        '<div id="paceInfo" style="min-width:180px"></div>'+
+      '</div>';
+    card.parentNode.insertBefore(el,card.nextSibling);
+    document.getElementById('recapBtn').addEventListener('click',openRecap);
+    return true;
+  }
+  function update(){
+    if(!mount())return;
+    if(typeof calc!=='function'||!selected)return;
+    var mk2=mk(currentDate);
+    var goal=parseFloat(monthlyGoals[selected+'_'+mk2])||0;
+    var ms=calc(selected,getMDates(currentDate));var sold=ms.amountSold;
+    var today=new Date();
+    var dim=new Date(currentDate.getFullYear(),currentDate.getMonth()+1,0).getDate();
+    var dayNow=(currentDate.getMonth()===today.getMonth()&&currentDate.getFullYear()===today.getFullYear())?today.getDate():dim;
+    var g=document.getElementById('paceGauge'),info=document.getElementById('paceInfo');
+    if(!goal){g.innerHTML='<svg viewBox="0 0 240 150" style="width:240px;height:150px"><path d="'+arc(120,125,95,0,1)+'" fill="none" stroke="var(--s3)" stroke-width="16" stroke-linecap="round"/></svg>';
+      info.innerHTML='<div class="stat-meta">Set a monthly goal above to see your pace.</div>';return;}
+    var f=Math.min(sold/goal,1), expF=Math.min((goal*dayNow/dim)/goal,1);
+    var expected=goal*dayNow/dim, diff=sold-expected, ahead=diff>=0;
+    var col=ahead?'var(--green)':'var(--red)';
+    var mk1=polar(120,125,95,180+expF*180), mk0=polar(120,125,78,180+expF*180);
+    g.innerHTML='<svg viewBox="0 0 240 150" style="width:240px;height:150px">'+
+      '<path d="'+arc(120,125,95,0,1)+'" fill="none" stroke="var(--s3)" stroke-width="16" stroke-linecap="round"/>'+
+      '<path d="'+arc(120,125,95,0,f)+'" fill="none" stroke="'+col+'" stroke-width="16" stroke-linecap="round"/>'+
+      '<line x1="'+mk0[0].toFixed(1)+'" y1="'+mk0[1].toFixed(1)+'" x2="'+mk1[0].toFixed(1)+'" y2="'+mk1[1].toFixed(1)+'" stroke="var(--text)" stroke-width="2.5"/>'+
+      '<text x="120" y="112" text-anchor="middle" style="font-family:\'Bebas Neue\',sans-serif;font-size:40px;fill:var(--text)">'+(f*100).toFixed(0)+'%</text>'+
+      '<text x="120" y="133" text-anchor="middle" style="font-family:\'Oswald\',sans-serif;font-size:11px;letter-spacing:.1em;fill:var(--muted)">OF GOAL</text></svg>';
+    info.innerHTML='<div style="font-family:\'Oswald\',sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:'+col+'">'+(ahead?'▲ On Pace':'▼ Behind Pace')+'</div>'+
+      '<div class="stat-meta" style="margin-top:4px">'+money(sold)+' of '+money(goal)+'</div>'+
+      '<div class="stat-meta">Should be at '+money(expected)+' by day '+dayNow+'</div>'+
+      '<div class="stat-meta" style="color:'+col+'">'+(ahead?money(diff)+' ahead':money(-diff)+' to catch up')+'</div>';
+  }
+
+  function openRecap(){
+    var wk=lastWk(); var s=calc(selected,wk);
+    var name=(people.find(function(p){return p.id===selected;})||{}).name||'';
+    var W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;var x=cv.getContext('2d');
+    x.fillStyle='#080808';x.fillRect(0,0,W,H);
+    x.fillStyle='#dc2626';x.fillRect(0,0,W,14);
+    x.fillStyle='rgba(220,38,38,0.06)';x.font='900 340px Bebas Neue, Arial Black, sans-serif';x.textAlign='left';x.fillText('ACTION',-20,300);
+    x.textAlign='center';
+    x.fillStyle='#dc2626';x.font='600 34px Oswald, Arial, sans-serif';x.fillText('WEEKLY RECAP',W/2,120);
+    x.fillStyle='#efefef';x.font='80px Bebas Neue, Arial Black, sans-serif';x.fillText((name||'MY WEEK').toUpperCase(),W/2,210);
+    x.fillStyle='#aaa';x.font='400 30px Oswald, Arial, sans-serif';x.fillText(mdS(wk[0])+' — '+mdS(wk[6]),W/2,262);
+    var cr=s.totalCalls>0?((s.callsSold/s.totalCalls)*100).toFixed(1)+'%':'0%';
+    var rows=[['REVENUE',money(s.amountSold)],['CLOSE RATE',cr],['CALLS RAN',String(s.totalCalls)],['SOLD',String(s.callsSold)],['REVIEWS',String(s.reviewsCompleted)]];
+    var y=360,rh=182;
+    rows.forEach(function(r,i){
+      x.fillStyle=i===0?'rgba(220,38,38,0.10)':'#141414';x.fillRect(70,y,W-140,rh-18);
+      x.fillStyle='#dc2626';x.fillRect(70,y,6,rh-18);
+      x.textAlign='left';x.fillStyle='#aaa';x.font='500 30px Oswald, Arial, sans-serif';x.fillText(r[0],110,y+58);
+      x.fillStyle='#efefef';x.font='108px Bebas Neue, Arial Black, sans-serif';x.fillText(r[1],108,y+150);
+      y+=rh;
+    });
+    x.textAlign='center';x.fillStyle='#666';x.font='500 26px Oswald, Arial, sans-serif';x.fillText('THE ACTION GROUP · actiongrouptracker.net',W/2,H-50);
+    var url=cv.toDataURL('image/png');
+    var ov=document.createElement('div');ov.id='recapOverlay';
+    ov.style.cssText='position:fixed;inset:0;z-index:6000;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px';
+    ov.innerHTML='<img src="'+url+'" style="max-width:min(420px,86vw);max-height:70vh;border:1px solid var(--wire2)"/>'+
+      '<div style="display:flex;gap:10px"><a class="btn btn-red" id="recapDl" href="'+url+'" download="action-weekly-recap.png">Download</a>'+
+      '<button class="btn" id="recapShare" style="background:var(--s3);color:var(--text)">Share</button>'+
+      '<button class="btn" id="recapClose" style="background:var(--s3);color:var(--muted)">Close</button></div>';
+    document.body.appendChild(ov);
+    document.getElementById('recapClose').onclick=function(){ov.remove();};
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};
+    document.getElementById('recapShare').onclick=function(){
+      try{ cv.toBlob(function(b){ var file=new File([b],'action-weekly-recap.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Weekly Recap'});}
+        else{ var a=document.getElementById('recapDl'); a.click(); } }); }catch(e){ document.getElementById('recapDl').click(); }
+    };
+  }
+
+  if(typeof window.renderAll==='function'){var _r=window.renderAll;window.renderAll=function(){var x=_r.apply(this,arguments);try{update();}catch(e){}return x;};}
+  var n=0,t=setInterval(function(){try{update();}catch(e){}if(document.getElementById('paceGauge')||++n>40)clearInterval(t);},400);
 })();
 </script>
 </body>
