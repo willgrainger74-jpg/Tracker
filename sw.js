@@ -7,7 +7,7 @@
    reconnects.
    Bump CACHE_VERSION any time you want to force-clear old caches.
    ══════════════════════════════════════════════════════════════════ */
-const CACHE_VERSION = 'action-group-v30';
+const CACHE_VERSION = 'action-group-v31';
 
 self.addEventListener('install', (e) => {
     self.skipWaiting();

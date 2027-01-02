@@ -1629,5 +1629,67 @@ if ('serviceWorker' in navigator) {
     renderMyFinance();
 })();
 </script>
+<style id="sparkCSS">
+.spark-wrap{margin-top:7px;padding-top:6px;border-top:1px solid var(--wire)}
+.spark-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.spark-delta{font-family:'Oswald',sans-serif;font-size:12px;font-weight:600;letter-spacing:.03em;display:inline-flex;align-items:center;gap:3px}
+.spark-delta.up{color:#22c55e}.spark-delta.down{color:var(--red)}.spark-delta.flat{color:var(--muted)}
+.spark-cap{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.spark-svg{display:block;width:100%;height:26px;overflow:visible}
+</style>
+<script>
+/* ═══ TREND SPARKLINES + WEEK-OVER-WEEK DELTAS — My Report ═══
+   8 completed-week trend + "vs last week" badge on key tiles.
+   Self-contained: reuses calc / selected / getCalls. No page edits. */
+(function(){
+  function last8(){
+    var t=new Date(),day=t.getDay();
+    var thisMon=new Date(t); thisMon.setDate(t.getDate()-day+(day===0?-6:1)); thisMon.setHours(0,0,0,0);
+    var weeks=[]; for(var w=8;w>=1;w--){var m=new Date(thisMon); m.setDate(thisMon.getDate()-7*w);
+      var a=[]; for(var i=0;i<7;i++){var d=new Date(m); d.setDate(m.getDate()+i); a.push(d);} weeks.push(a);} return weeks;
+  }
+  function sparkSVG(vals){
+    var w=120,h=26,pad=3,n=vals.length;
+    var mx=Math.max.apply(null,vals),mn=Math.min.apply(null,vals),rng=(mx-mn)||1;
+    var pts=vals.map(function(v,i){var x=pad+i*(w-2*pad)/(n-1);var y=h-pad-((v-mn)/rng)*(h-2*pad);return [x,y];});
+    var line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
+    var area='M'+pts[0][0].toFixed(1)+' '+(h-pad)+' '+line.replace(/^M/,'L')+' L'+pts[n-1][0].toFixed(1)+' '+(h-pad)+' Z';
+    var lp=pts[n-1];
+    return '<svg class="spark-svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
+      '<path d="'+area+'" fill="var(--red)" opacity="0.12"/>'+
+      '<path d="'+line+'" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+      '<circle cx="'+lp[0].toFixed(1)+'" cy="'+lp[1].toFixed(1)+'" r="2.4" fill="var(--red)"/></svg>';
+  }
+  function deltaHTML(cur,prev,kind){
+    var d,txt,cls;
+    if(kind==='pts'){ d=cur-prev; txt=(d>=0?'+':'')+d.toFixed(1)+' pts'; }
+    else { if(!prev){ txt=cur>0?'new':'—'; d=cur>0?1:0; } else { var pc=(cur-prev)/prev*100; d=pc; txt=(pc>=0?'+':'')+pc.toFixed(0)+'%'; } }
+    cls=d>0.05?'up':(d<-0.05?'down':'flat');
+    var arw=cls==='up'?'▲':(cls==='down'?'▼':'—');
+    return '<span class="spark-delta '+cls+'">'+arw+' '+txt+'</span>';
+  }
+  function inject(tileNumId,vals,kind){
+    var num=document.getElementById(tileNumId); if(!num)return;
+    var block=num.closest('.stat-block'); if(!block)return;
+    var ex=block.querySelector('.spark-wrap'); if(ex)ex.remove();
+    var prev=vals[vals.length-2],cur=vals[vals.length-1];
+    var wrap=document.createElement('div'); wrap.className='spark-wrap';
+    wrap.innerHTML='<div class="spark-row">'+deltaHTML(cur,prev,kind)+'<span class="spark-cap">8-wk</span></div>'+sparkSVG(vals);
+    block.appendChild(wrap);
+  }
+  function update(){
+    if(typeof calc!=='function'||typeof selected==='undefined'||!selected)return;
+    if(!document.getElementById('monthRevenue'))return;
+    var weeks=last8();
+    var rev=[],close=[],calls=[];
+    weeks.forEach(function(wk){var st=calc(selected,wk); rev.push(st.amountSold); close.push(st.totalCalls>0?st.callsSold/st.totalCalls*100:0); calls.push(st.totalCalls);});
+    inject('monthRevenue',rev,'pct');
+    inject('closeRate',close,'pts');
+    inject('callsTaken',calls,'pct');
+  }
+  if(typeof window.renderAll==='function'){var _r=window.renderAll; window.renderAll=function(){var x=_r.apply(this,arguments); try{update();}catch(e){} return x;};}
+  var n=0,t=setInterval(function(){try{update();}catch(e){} if(document.querySelector('.spark-wrap')||++n>40)clearInterval(t);},400);
+})();
+</script>
 </body>
 </html>
